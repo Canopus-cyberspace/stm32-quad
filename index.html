@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf3ef"><title>边界 · F401RE 飞控工作台</title>
+<link rel="stylesheet" href="lab.css">
+</head><body><main class="workspace">
+<header class="mast">
+  <a class="brand" href="./" aria-label="飞控工作台首页"><span class="mark" aria-hidden="true"><svg viewBox="0 0 34 34"><path d="M17 5v24M5 17h24M17 8l9 9-9 9-9-9z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="17" r="2.8" fill="currentColor"/></svg></span><span>边界 <em>BENCH</em></span></a>
+ <p class="version">NUCLEO-F401RE <b>A4.24</b></p>
+  <div class="toolbar mastActions"><button id="export" class="plain">导出数据</button><button id="serial">连接 USB</button><button id="spp">经典蓝牙</button><button id="ble" class="primary">连接 BLE</button></div>
+</header>
+<div class="shell">
+ <aside class="side">
+  <div class="sideIntro"><p class="eyebrow">FLIGHT LAB</p><h1>飞控工作台</h1><p>姿态、响应与传感器</p></div>
+  <nav class="rail" aria-label="工作台分区">
+   <button id="viewOverview" aria-pressed="true" aria-controls="panelOverview"><span>01</span>飞行总览</button>
+   <button id="viewTune" aria-pressed="false" aria-controls="panelTune"><span>02</span>PID 调参</button>
+   <button id="viewSensor" aria-pressed="false" aria-controls="panelSensor"><span>03</span>传感器</button>
+   <button id="viewCal" aria-pressed="false" aria-controls="panelCal"><span>04</span>传感器校准</button>
+  </nav>
+  <div class="sideHelp"><strong>从这里开始</strong><p>没有硬件时直接运行仿真。连接实物前，先按接线说明检查模块脚序。</p><a href="README.md">查看接线与首次上电 →</a></div>
+ </aside>
+ <div class="content">
+  <div class="statusline" aria-label="系统状态">
+   <div><small>数据来源</small><span id="source" class="badge">● 离线仿真</span></div>
+   <div><small>链路</small><b id="linkState">虚拟链路</b></div>
+   <div><small>惯导</small><b id="imuState">惯导模型</b></div>
+   <div><small>输出</small><b id="outState">仅仿真</b></div>
+   <div><small>运行时间</small><b id="sessionClock">00:00.0</b></div>
+  </div>
+  <section id="panelOverview" class="pane" aria-labelledby="overviewTitle">
+   <div class="pageTitle"><div><p class="eyebrow">SESSION / LIVE VIEW</p><h2 id="overviewTitle">飞行总览</h2></div><div class="toolbar"><button id="pause">暂停仿真</button><button id="reset" class="plain">重置</button></div></div>
+   <div class="instrumentGrid">
+    <section class="instrument pose"><div class="panelTitle"><h3>机体姿态</h3><span id="runstate" class="pill">运行中</span></div><div class="viewport"><canvas id="model" aria-label="四轴姿态模型"></canvas><span class="overlay">BODY / X-QUAD</span></div><div class="metrics" id="metrics"></div></section>
+    <section class="instrument chart"><div class="panelTitle"><h3>响应曲线</h3><div class="toolbar"><span class="window" id="chartWindow">最近 12 s</span><select id="trace" aria-label="曲线"><option value="fusion" selected>偏航融合对比</option><option value="magDelayCompare">罗盘延迟对比</option><option value="height">高度响应</option><option value="altCompare">高度估计对比</option><option value="altDelayCompare">气压延迟对比</option><option value="0">滚转</option><option value="1">俯仰</option><option value="2">偏航跟踪</option><option value="heading">磁航向</option><option value="gravity">重力观测权重</option><option value="pwm">四路 PWM</option><optgroup label="PID 与 PWM 分配"><option value="yawD">偏航 D 项</option><option value="rollI">滚转 I 项</option><option value="u0">滚转分配</option><option value="u1">俯仰分配</option><option value="u2">偏航分配</option><option value="pwmQuant">PWM 取整误差</option><option value="pwmTiming">PWM 装载时序</option><option value="pwmResponse">PWM 节拍与滚转响应</option><option value="rcReplay" id="receiverTrace">SBUS 失联回放</option></optgroup></select></div></div><div class="viewport"><canvas id="history" aria-label="姿态或传感器变化曲线"></canvas></div><div class="chartFoot"><div class="legend" id="legend"></div><span id="errorMetric">—</span></div><p id="channels" class="instrumentNote"></p></section>
+   </div>
+   <div class="formGrid experiments">
+    <section class="card experiment"><div class="panelTitle"><h3>偏航融合</h3><b id="fusionState" class="stateTag">等待罗盘</b></div>
+     <div class="experimentValues"><div><small>仅惯导</small><strong id="imuYaw">—</strong></div><div><small>惯导＋罗盘</small><strong id="fusedYaw">—</strong></div><div><small>两者差值</small><strong id="yawDelta">—</strong></div></div>
+     <div class="toolbar"><button id="fusionView">查看偏航曲线</button><select id="magFault" aria-label="模拟罗盘故障类型"><option value="direction">磁场方向突变</option><option value="strength">磁场强度突变</option><option value="offline">罗盘断流</option><option value="biasOffline">4 秒断流＋陀螺零偏</option><option value="longOffline">8 秒断流＋陀螺零偏</option></select><button id="magDisturb" class="plain">模拟磁干扰</button></div>
+     <div class="toolbar"><button id="magDelay" class="plain">模拟罗盘延迟</button></div>
+     <p id="yawTrim" class="fieldNote" hidden></p>
+    </section>
+    <section class="card experiment"><div class="panelTitle"><h3 id="altPanelTitle">BMP280 定高仿真</h3><label class="toggle"><input id="altHold" type="checkbox" checked> 定高闭环</label></div>
+     <div class="experimentValues"><div><small id="altEstimateLabel">融合估计高度</small><strong id="baroEstimate">—</strong></div><div><small>高度误差</small><strong id="altError">—</strong></div><div><small>估计垂直速度</small><strong id="verticalSpeed">—</strong></div></div>
+     <label class="altInput">目标高度 <input id="simAlt" type="range" min="0" max="100" step="1" value="0"><output id="simAltText">0 m</output></label>
+     <div class="toolbar"><button id="heightView">查看高度曲线</button><button id="altStep">设为 5 m</button><button id="altDisturb" class="plain">施加下沉扰动</button><button id="altPressure" class="plain">模拟气压尖峰</button><button id="altOutage" class="plain">断流＋下沉扰动</button><button id="altNoise" class="plain">模拟气压波动</button><button id="altDelay" class="plain">模拟气压延迟</button></div>
+     <div class="toolbar"><select id="imuGapDuration" aria-label="IMU 掉样时长"><option value="40">短时掉样 40 ms</option><option value="350">持续掉样 350 ms</option></select><button id="imuGap" class="plain">模拟 IMU 掉样</button></div>
+     <div id="altStepStats" hidden>
+      <div class="experimentValues"><div><small>达到 90%</small><strong id="altRise">—</strong></div><div><small>最大超调</small><strong id="altPeak">—</strong></div><div><small>进入稳定带</small><strong id="altSettle">—</strong></div></div>
+      <p class="fieldNote" id="altStepHint"></p>
+     </div>
+     <p id="baroFilter" class="fieldNote" role="status" hidden></p>
+    </section>
+   </div>
+   <div class="sensorStrip" aria-label="扩展传感器指标">
+    <div><small>磁航向</small><strong id="headingValue">—</strong><span>HMC5883L</span></div>
+    <div><small id="heightValueLabel">相对高度</small><strong id="heightValue">—</strong><span>相对于当前气压零点</span></div>
+    <div><small>气压</small><strong id="pressureValue">—</strong><span id="baroLabel">BMP280 仿真</span></div>
+    <div><small>气压计温度</small><strong id="tempValue">—</strong><span>用于气压温度补偿</span></div>
+   </div>
+  </section>
+  <section id="panelTune" class="pane" hidden aria-labelledby="tuneTitle">
+   <div class="pageTitle"><div><p class="eyebrow">SETUP / CONTROL</p><h2 id="tuneTitle">PID 调参</h2></div></div>
+   <div class="formGrid"><section class="card"><h3>三轴控制器</h3><p id="pidHelp" class="fieldNote">编辑参数可实时调整仿真。连接实物后可写入固件 RAM。</p>
+   <table><thead><tr><th scope="col">轴</th><th scope="col">Kp <small>比例</small></th><th scope="col">Ki <small>积分</small></th><th scope="col">Kd <small>微分</small></th></tr></thead><tbody id="gains"></tbody></table>
+   <div class="toolbar"><button id="defaults">填入默认值</button><button id="sendGains" class="primary" disabled>写入三轴参数</button></div>
+   <label class="toggle"><input id="autoGains" type="checkbox" disabled> 编辑后自动发送改动轴</label>
+   <p id="pidFeedback" class="fieldNote" role="status">等待实物连接</p></section>
+   <section class="card" id="liveTune" aria-labelledby="liveTuneTitle"><div class="panelTitle"><h3 id="liveTuneTitle">实时采样</h3><span class="stateTag" id="sampleLink">等待连接</span></div>
+    <table class="liveVectors"><thead><tr><th scope="col">传感器</th><th scope="col">X</th><th scope="col">Y</th><th scope="col">Z</th></tr></thead>
+    <tbody>
+     <tr><th scope="row">加速度 <small>MPU6050 · g</small></th><td id="accX">—</td><td id="accY">—</td><td id="accZ">—</td></tr>
+     <tr><th scope="row">角速度 <small>MPU6050 · °/s</small></th><td id="gyroX">—</td><td id="gyroY">—</td><td id="gyroZ">—</td></tr>
+     <tr><th scope="row">磁场 <small>HMC5883L · µT</small></th><td id="magX">—</td><td id="magY">—</td><td id="magZ">—</td></tr>
+    </tbody></table>
+    <p id="sampleBaro" class="fieldNote">气压计 · 等待连接</p>
+    <div class="panelTitle"><h4 id="sampleRcTitle">R8EF 遥控 PWM</h4><span class="stateTag" id="sampleRcState">等待信号</span></div>
+    <div id="sampleChannels" class="sampleChannels"></div>
+   </section>
+   <section class="card pidAgent" aria-labelledby="pidAgentTitle">
+    <div class="panelTitle"><h3 id="pidAgentTitle">自动调参 Agent</h3><span class="stateTag">本地仿真</span></div>
+    <div class="controls">
+     <label>调参目标 <select id="tuneObjective"><option value="balanced">综合误差</option><option value="fast">缩短稳定时间</option><option value="gentle">减少超调</option></select></label>
+     <label>测试目标角 <input id="tuneAngle" type="range" min="5" max="35" step="1" value="20"><output id="tuneAngleValue">20°</output></label>
+    </div>
+    <div class="toolbar"><button id="runTuner" class="primary">开始自动测试</button><button id="cancelTuner" disabled>取消</button><button id="applyTuner" disabled>应用到仿真</button><button id="exportTuner" disabled>导出固件算法配置</button></div>
+    <progress id="tunerProgress" value="0" max="48" aria-label="候选测试进度" hidden></progress>
+    <p id="tunerStatus" class="fieldNote" role="status">以当前滑杆的参数为基线。结果通过独立场景验证后可应用。</p>
+    <div id="tunerReport" hidden>
+     <p id="tunerPolicy" class="fieldNote"></p>
+     <div class="tunerTable"><table><thead><tr><th scope="col">场景</th><th scope="col">跟踪 RMS (°)</th><th scope="col">峰值超调 (°)</th><th scope="col">稳定时间 (s)</th><th scope="col">PWM 饱和 (%)</th></tr></thead><tbody id="tunerRows"></tbody></table></div>
+    </div>
+   </section>
+   <section class="card" id="simTune"><div class="panelTitle"><h3>仿真激励</h3><label class="toggle"><input id="closed" type="checkbox" checked> 使用 PID 闭环</label></div><p class="fieldNote">选好轴和输入后，回「飞行总览」查看目标与响应。</p>
+   <div class="controls">
+    <label>输入类型 <select id="profile"><option value="step">阶跃跟踪</option><option value="wave">正弦跟踪</option><option value="manual">手动设定</option><option value="mixed">三轴同步阶跃</option></select></label>
+    <label>激励轴 <select id="axis"><option value="0">滚转</option><option value="1">俯仰</option><option value="2">偏航</option></select></label>
+    <label>目标角 <input id="setpoint" type="range" min="-35" max="35" step="1" value="20"><output id="spText">20°</output></label>
+    <label>基础输出 <input id="simCollective" type="range" min="0" max="74" step="0.1" value="45"><output id="collectiveText">45%</output></label>
+    <label>模拟噪声 <input id="noise" type="range" min="0" max="5" step=".1" value="1"><output id="noiseText">1.0×</output></label>
+    <label>模拟扰动 <input id="wind" type="range" min="0" max="60" value="10"><output id="windText">10</output></label>
+   </div><div class="toolbar"><button id="mixDemo">演示低输出限幅</button><button id="dDemo">演示罗盘恢复时的 D 项</button><button id="quantDemo">比较 PWM 取整</button><button id="pwmDemo">比较 PWM 更新节拍</button></div></section></div>
+   <section class="card bench"><div class="panelTitle"><h3>台架输出</h3><label class="toggle"><input id="enable" type="checkbox" disabled> <span id="enableText">通过 USB 请求 PWM</span></label></div>
+   <p id="hwStatus" class="fieldNote">等待连接</p><p id="boardDiagnostics" class="fieldNote" hidden></p><p id="hwHelp" class="fieldNote">启动需要 USB 和实体联锁。蓝牙默认只读，短接 JP8 后可写参数或关闭 PWM。</p><button id="bleStop" class="caution" disabled>通过蓝牙关闭 PWM</button><button id="receiverReplay">回放 SBUS 失联</button></section>
+  </section>
+  <section id="panelSensor" class="pane" hidden aria-labelledby="sensorTitle">
+   <div class="pageTitle"><div><p class="eyebrow">DEVICES / SENSOR INSPECTOR</p><h2 id="sensorTitle">传感器</h2></div></div>
+   <div class="formGrid">
+    <section class="card"><p class="eyebrow">J4 / COMPASS</p><h3>HMC5883L 磁罗盘</h3><p id="magState" class="fieldNote">仿真中</p><output id="magRaw" class="readout">X — / Y — / Z —</output>
+    <label class="field">磁偏角（°） <input id="declination" type="number" min="-180" max="180" step=".1" value="0"></label>
+    <p class="fieldNote">HMC5883L 与 MPU6050 的 X、Y、Z 方向须一一对齐。磁偏角只调整这里的磁航向读数；融合偏航以启动后的姿态为参考。</p><button id="magCalView">打开磁罗盘校准</button></section>
+    <section class="card"><p class="eyebrow">I²C / BAROMETER</p><h3>气压与相对高度</h3><p id="baroState" class="fieldNote">仿真中</p><output id="pressureRef" class="readout">零点 —</output>
+    <div class="toolbar"><button id="altZero" class="primary" disabled>把这里设为高度零点</button></div>
+    <p class="fieldNote">标准大气近似用于估计相对高度。连接实物后可观测相对高度；定高闭环在离线仿真运行。</p></section>
+   </div>
+   <section class="card bench"><div class="panelTitle"><h3>MPU6050 重力观测</h3><output id="gravityStatus" class="stateTag">—</output></div>
+   <p class="fieldNote">权重越低，加速度读数对滚转和俯仰的修正越弱。模拟干扰会让加速度方向偏转，同时保持其模长。</p>
+   <div class="toolbar"><button id="gravityView">查看重力权重</button><button id="accelShock" class="plain">模拟加速度干扰</button></div></section>
+   <div class="noticeCard"><b>传感器接线</b> J4 / J11 都是 GND、3.3 V、SCL、SDA。支持 HMC5883L 磁罗盘及 MS5611、BMP180、BMP280 气压计。</div>
+  </section>
+  <section id="panelCal" class="pane" hidden aria-labelledby="calTitle">
+   <div class="pageTitle"><div><p class="eyebrow">CALIBRATION</p><h2 id="calTitle">传感器校准</h2></div></div>
+   <section class="card calCard" id="compassCalibration"><div class="panelTitle"><h3>HMC5883L 磁罗盘</h3><span id="magCount" class="badge">0 组样本</span></div>
+   <p class="fieldNote">关闭 PWM，远离磁铁、钢件和通电电机。开始采集后，缓慢翻转整板，让各轴和不同斜向都转到。求解需要至少 40 组样本。</p>
+   <div class="toolbar"><button id="magCapture">开始采集</button><button id="magDemo">载入演示样本</button><button id="magFit" class="primary" disabled>求解罗盘校准</button><button id="magSend" disabled>写入实物</button><button id="magDisable" class="plain" disabled>停用磁修正</button></div>
+   <figure class="magPlot" id="magPlot" hidden>
+    <div class="panelTitle"><h4>校准前后的磁场模长偏差</h4><span class="legend"><span><i class="magRawKey"></i>校准前</span><span><i class="magCorrectedKey"></i>校准后</span></span></div>
+    <canvas id="magResidual" aria-label="按采集顺序绘制同一批有效样本校准前后的磁场模长相对偏差"></canvas>
+    <figcaption id="magSummary"></figcaption>
+   </figure>
+   <pre id="magReport" aria-live="polite">等待采集。写入实物的参数保存在 RAM，重启后须重新写入。</pre></section>
+   <section class="card calCard"><div class="panelTitle"><h3>MPU6050 六面标定</h3><span id="faceCount" class="badge">0 / 6 面</span></div><ol class="steps"><li><b>放置</b><span>让一个轴朝上并静置。</span></li><li><b>采集</b><span>点击对应方向，依次采满六面。</span></li><li><b>求解</b><span>检查偏置、比例与残差后再写入。</span></li></ol>
+   <div class="faces" id="faces"></div><div class="toolbar"><button id="demo">加载演示样本</button><button id="fit" class="primary">求解六面</button><button id="sendCal" disabled>写入标定</button></div>
+   <pre id="calReport">等待样本。可以先用演示数据体验高斯–牛顿求解。</pre></section>
+  </section>
+ </div>
+</div>
+<footer><p id="message" role="status">离线仿真已运行。点击「设为 5 m」查看 BMP280 定高响应。</p><span>LOCAL WORKBENCH / USB + BLE</span></footer>
+</main><script src="core-binary.js"></script><script src="c-core.js"></script><script src="math.js"></script><script src="pid-tuner.js"></script><script src="ble.js"></script><script src="lab.js"></script></body></html>
